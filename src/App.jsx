@@ -1,17 +1,14 @@
 /** @format */
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import './App.css';
-
-// Change this to your actual start date
-const START_DATE = new Date(2022, 3, 1); // April 2022
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-function getMonths() {
+function getMonths(startDate) {
   const months = [];
   const now = new Date();
-  const current = new Date(START_DATE.getFullYear(), START_DATE.getMonth(), 1);
+  const current = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
   while (current.getFullYear() < now.getFullYear() || (current.getFullYear() === now.getFullYear() && current.getMonth() <= now.getMonth())) {
     months.push({
       key: `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, '0')}`,
@@ -22,8 +19,6 @@ function getMonths() {
   }
   return months.reverse(); // newest first in the form
 }
-
-const ALL_MONTHS = getMonths();
 
 // Shared computation: average yearly growth + last full year, used by both WageChart and YearlySummary
 function computeGrowth(wages) {
@@ -52,11 +47,11 @@ function computeGrowth(wages) {
   return { avgGrowth, lastFullYear };
 }
 
-function WageChart({ wages, avgGrowth, lastFullYear }) {
+function WageChart({ wages, avgGrowth, lastFullYear, allMonths, projectionYears }) {
   const svgRef = useRef(null);
   const [hovered, setHovered] = useState(null);
 
-  const chronological = ALL_MONTHS.slice().reverse();
+  const chronological = allMonths.slice().reverse();
   const actualPoints = chronological.map((m) => ({ ...m, wage: wages[m.key] })).filter((m) => m.wage != null);
 
   // Build projected months: mirror each calendar month from lastFullYear with compound growth
@@ -64,7 +59,7 @@ function WageChart({ wages, avgGrowth, lastFullYear }) {
   if (avgGrowth != null && lastFullYear != null && actualPoints.length > 0) {
     const lastKey = actualPoints[actualPoints.length - 1].key;
     let [yr, mo] = lastKey.split('-').map(Number);
-    for (let i = 0; i < PROJECTION_YEARS * 12; i++) {
+    for (let i = 0; i < projectionYears * 12; i++) {
       mo++;
       if (mo > 12) {
         mo = 1;
@@ -236,9 +231,9 @@ function WageChart({ wages, avgGrowth, lastFullYear }) {
   );
 }
 
-const PROJECTION_YEARS = 5;
+const DEFAULT_PROJECTION_YEARS = 5;
 
-function YearlySummary({ wages }) {
+function YearlySummary({ wages, projectionYears }) {
   const currentYear = new Date().getFullYear();
 
   // Group wages by year
@@ -280,12 +275,12 @@ function YearlySummary({ wages }) {
   }
   const avgGrowth = fullYearDeltas.length > 0 ? fullYearDeltas.reduce((s, v) => s + v, 0) / fullYearDeltas.length : null;
 
-  // Projections: PROJECTION_YEARS years starting right after the last full year
+  // Projections: projectionYears years starting right after the last full year
   const lastFull = fullYears[fullYears.length - 1];
   const projections = [];
   if (avgGrowth != null && lastFull) {
     let base = byYear[lastFull].total;
-    for (let i = 1; i <= PROJECTION_YEARS; i++) {
+    for (let i = 1; i <= projectionYears; i++) {
       const year = lastFull + i;
       base *= 1 + avgGrowth / 100;
       projections.push({ year, total: base, isCurrent: year === currentYear });
@@ -360,7 +355,21 @@ function YearlySummary({ wages }) {
   );
 }
 
+const DEFAULT_START = '2022-04';
+
 function App() {
+  const [startMonth, setStartMonth] = useState(() => {
+    return localStorage.getItem('startMonth') || DEFAULT_START;
+  });
+
+  const [projectionYears, setProjectionYears] = useState(() => {
+    const saved = localStorage.getItem('projectionYears');
+    return saved ? parseInt(saved) : DEFAULT_PROJECTION_YEARS;
+  });
+
+  const startDate = new Date(parseInt(startMonth.split('-')[0]), parseInt(startMonth.split('-')[1]) - 1, 1);
+  const allMonths = getMonths(startDate);
+
   const [wages, setWages] = useState(() => {
     try {
       const saved = localStorage.getItem('wages');
@@ -403,6 +412,33 @@ function App() {
     }
   };
 
+  const fileInputRef = useRef(null);
+
+  const handleImportJSON = useCallback((e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const data = JSON.parse(evt.target.result);
+        const validEntries = {};
+        for (const [key, val] of Object.entries(data)) {
+          if (/^\d{4}-\d{2}$/.test(key) && typeof val === 'number' && val >= 0) {
+            validEntries[key] = val;
+          }
+        }
+        const merged = { ...wages, ...validEntries };
+        setWages(merged);
+        setInputs(Object.fromEntries(Object.entries(merged).map(([k, v]) => [k, String(v)])));
+        localStorage.setItem('wages', JSON.stringify(merged));
+      } catch {
+        alert('Invalid JSON file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  }, [wages]);
+
   const filledCount = Object.keys(wages).length;
 
   return (
@@ -410,16 +446,57 @@ function App() {
       <header className="tracker-header">
         <h1>Wage Evolution</h1>
         <p className="subtitle">
-          {filledCount} of {ALL_MONTHS.length} months recorded
+          {filledCount} of {allMonths.length} months recorded
         </p>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json"
+          style={{ display: 'none' }}
+          onChange={handleImportJSON}
+        />
+        <div className="header-actions">
+          <label className="start-month-label">
+            Start month
+            <input
+              type="month"
+              value={startMonth}
+              max={new Date().toISOString().slice(0, 7)}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val) {
+                  setStartMonth(val);
+                  localStorage.setItem('startMonth', val);
+                }
+              }}
+            />
+          </label>
+          <label className="start-month-label">
+            Projection years
+            <input
+              type="number"
+              min="1"
+              max="30"
+              value={projectionYears}
+              onChange={(e) => {
+                const val = Math.max(1, Math.min(30, parseInt(e.target.value) || 1));
+                setProjectionYears(val);
+                localStorage.setItem('projectionYears', String(val));
+              }}
+            />
+          </label>
+          <button className="import-btn" onClick={() => fileInputRef.current?.click()}>
+            Import JSON
+          </button>
+        </div>
       </header>
 
-      <WageChart wages={wages} avgGrowth={avgGrowth} lastFullYear={lastFullYear} />
+      <WageChart wages={wages} avgGrowth={avgGrowth} lastFullYear={lastFullYear} allMonths={allMonths} projectionYears={projectionYears} />
 
-      <YearlySummary wages={wages} />
+      <YearlySummary wages={wages} projectionYears={projectionYears} />
 
       <div className="months-grid">
-        {ALL_MONTHS.map((month) => {
+        {allMonths.map((month) => {
           const saved = wages[month.key];
           const inputVal = inputs[month.key] ?? (saved != null ? String(saved) : '');
           const isDirty = inputVal !== (saved != null ? String(saved) : '');
