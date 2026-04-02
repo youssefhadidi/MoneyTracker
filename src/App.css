@@ -1,0 +1,326 @@
+#wage-tracker {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+  text-align: left;
+}
+
+/* Header */
+.tracker-header {
+  margin-bottom: 32px;
+}
+
+.tracker-header h1 {
+  margin: 0 0 8px;
+}
+
+.subtitle {
+  color: var(--text);
+  font-size: 14px;
+}
+
+/* Chart */
+.chart-wrapper {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 40px;
+  overflow-x: auto;
+}
+
+.wage-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.chart-empty {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text);
+  font-size: 14px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 40px;
+}
+
+/* Yearly summary */
+.yearly-summary {
+  margin-bottom: 40px;
+}
+
+.yearly-summary h2 {
+  margin: 0 0 20px;
+}
+
+.yearly-content {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+/* Year rows (left column) */
+.year-rows {
+  display: flex;
+  flex-direction: column;
+  min-width: 280px;
+}
+
+.year-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.year-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.year-row.partial {
+  opacity: 0.75;
+}
+
+.year-row.current {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.year-name {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text-h);
+  min-width: 44px;
+}
+
+.year-total {
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--text-h);
+  flex: 1;
+}
+
+.year-tag {
+  font-size: 11px;
+  color: var(--text);
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+.year-delta {
+  font-size: 12px;
+  font-family: var(--mono);
+  padding: 4px 0 4px 14px;
+  color: var(--text);
+}
+
+.year-delta.up {
+  color: #22c55e;
+}
+
+.year-delta.down {
+  color: #ef4444;
+}
+
+/* Right aside: avg card + projections */
+.yearly-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1;
+}
+
+.avg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  border: 1px solid var(--accent-border);
+  border-radius: 10px;
+  background: var(--accent-bg);
+}
+
+.avg-label {
+  font-size: 12px;
+  color: var(--text);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.avg-value {
+  font-size: 28px;
+  font-weight: 600;
+  font-family: var(--mono);
+  color: var(--accent);
+  line-height: 1.1;
+}
+
+.avg-basis {
+  font-size: 11px;
+  color: var(--text);
+}
+
+.projections h3 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  margin: 0 0 10px;
+  font-weight: 500;
+}
+
+.proj-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  margin-bottom: 6px;
+  opacity: 0.8;
+}
+
+.proj-row.proj-current {
+  border-color: var(--accent-border);
+  opacity: 1;
+}
+
+.proj-year {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-h);
+  min-width: 44px;
+}
+
+.proj-total {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--text-h);
+  flex: 1;
+}
+
+.proj-tag {
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+@media (max-width: 640px) {
+  .yearly-content {
+    flex-direction: column;
+  }
+
+  .year-rows {
+    min-width: unset;
+    width: 100%;
+  }
+}
+
+/* Month grid */
+.months-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.month-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.month-card.filled {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.month-card:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+.month-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: 0.02em;
+}
+
+.month-card.filled .month-label {
+  color: var(--accent);
+}
+
+.month-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.month-input-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: 16px;
+  font-family: var(--mono);
+  color: var(--text-h);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  transition: border-color 0.15s;
+
+  /* Remove browser number spinners */
+  -moz-appearance: textfield;
+}
+
+.month-input-row input::-webkit-outer-spin-button,
+.month-input-row input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+}
+
+.month-input-row input:focus {
+  border-color: var(--accent);
+}
+
+.month-card.filled .month-input-row input {
+  background: transparent;
+}
+
+.currency {
+  font-size: 14px;
+  color: var(--text);
+  font-family: var(--mono);
+  user-select: none;
+}
+
+.save-btn {
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  line-height: 1;
+}
+
+.save-btn:hover {
+  opacity: 0.8;
+}
